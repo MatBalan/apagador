@@ -23,7 +23,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.stat.Stats;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.WorldSavePath;
@@ -38,15 +37,12 @@ public class Apagador implements ModInitializer {
     record Bloco(String dim, long pos, int estado) {}
 
     static class Missao {
-        int tipo, meta, progresso;
+        int meta = 1, progresso;
         List<Bloco> blocos = new ArrayList<>();
     }
 
-    private static final String[] NOMES = {"Mate monstros ou animais", "Pule", "Ande ou corra (blocos)"};
-    private static final int[] METAS = {10, 100, 500};
     private static final Gson GSON = new Gson();
     private static Map<String, Missao> apagados = new LinkedHashMap<>();
-    private static final Map<UUID, int[]> anterior = new HashMap<>();
     private static int ticks;
 
     @Override
@@ -58,7 +54,7 @@ public class Apagador implements ModInitializer {
             CommandManager.literal("apagados").executes(ctx -> {
                 if (apagados.isEmpty()) ctx.getSource().sendFeedback(() -> Text.literal("Nada foi apagado."), false);
                 apagados.forEach((id, m) -> ctx.getSource().sendFeedback(() -> Text.empty()
-                    .append(item(id).getName()).append(": " + NOMES[m.tipo] + " " + m.progresso + "/" + m.meta + " ou " + preco(id) + " esmeraldas (" + id + ")"), false));
+                    .append(item(id).getName()).append(": " + preco(id) + " esmeraldas (" + id + ")"), false));
                 return 1;
             })));
         CommandRegistrationCallback.EVENT.register((d, access, env) -> d.register(
@@ -114,21 +110,9 @@ public class Apagador implements ModInitializer {
         String id = Registries.ITEM.getId(it).toString();
         if (it == Items.EMERALD || apagados.containsKey(id)) return; // a moeda nunca some
         Missao m = new Missao();
-        m.tipo = p.getRandom().nextInt(NOMES.length);
-        m.meta = METAS[m.tipo];
         apagados.put(id, m);
         p.sendMessage(Text.literal("§cApagado do mundo: ").append(it.getName())
-            .append("§e | Para recuperar: " + NOMES[m.tipo] + " x" + m.meta + " ou /recuperar " + id + " (" + preco(id) + " esmeraldas)"), false);
-    }
-
-    private static int[] estatisticas(ServerPlayerEntity p) {
-        var s = p.getStatHandler();
-        return new int[] {
-            s.getStat(Stats.CUSTOM.getOrCreateStat(Stats.MOB_KILLS)),
-            s.getStat(Stats.CUSTOM.getOrCreateStat(Stats.JUMP)),
-            s.getStat(Stats.CUSTOM.getOrCreateStat(Stats.WALK_ONE_CM))
-                + s.getStat(Stats.CUSTOM.getOrCreateStat(Stats.SPRINT_ONE_CM))
-        };
+            .append("§e | Para recuperar: /recuperar " + id + " (" + preco(id) + " esmeraldas)"), false);
     }
 
     private static boolean sumido(ItemStack s) {
@@ -138,17 +122,6 @@ public class Apagador implements ModInitializer {
     private static void tick(MinecraftServer server) {
         ticks++;
         for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
-            int[] agora = estatisticas(p);
-            int[] antes = anterior.put(p.getUuid(), agora);
-            if (antes != null) {
-                for (Missao m : apagados.values()) {
-                    int delta = agora[m.tipo] - antes[m.tipo];
-                    // distância vem em centímetros
-                    if (m.tipo == 2) delta = agora[2] / 100 - antes[2] / 100;
-                    m.progresso += delta;
-                }
-            }
-
             var inv = p.getInventory();
             for (int i = 0; i < inv.size(); i++)
                 if (sumido(inv.getStack(i))) inv.setStack(i, ItemStack.EMPTY);
@@ -205,7 +178,6 @@ public class Apagador implements ModInitializer {
 
     private static void carregar(MinecraftServer s) {
         apagados = new LinkedHashMap<>();
-        anterior.clear();
         try {
             if (Files.exists(arquivo(s)))
                 apagados = GSON.fromJson(Files.readString(arquivo(s)),
