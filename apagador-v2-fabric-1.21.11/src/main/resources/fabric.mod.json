@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "apagador",
+  "version": "1.0.0",
+  "name": "Apagador",
+  "description": "Tudo que você usa para craftar some do mundo.",
+  "environment": "*",
+  "entrypoints": { "main": ["com.apagador.Apagador"] },
+  "mixins": ["apagador.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}
