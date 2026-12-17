@@ -10,5 +10,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.2.1 }
       - run: gradle build
+        working-directory: apagador-v2-fabric-1.21.11
       - uses: actions/upload-artifact@v4
-        with: { name: apagador-jar, path: build/libs/*.jar }
+        with: { name: apagador-jar, path: apagador-v2-fabric-1.21.11/build/libs/*.jar }
